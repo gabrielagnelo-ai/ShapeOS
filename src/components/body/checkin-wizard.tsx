@@ -3,13 +3,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CheckCheck, Ruler } from "lucide-react";
-import { CIRCUMFERENCE_FIELDS } from "@/lib/body-measurements";
+import { CIRCUMFERENCE_FIELDS, type CircumferenceKey } from "@/lib/body-measurements";
 import { SubmitButton } from "@/components/ui/submit-button";
 import styles from "./checkin-wizard.module.css";
 import buttons from "@/components/ui/buttons.module.css";
 
 const steps = ["Medidas", "Sua semana", "Revisão"];
-type Defaults = Partial<Record<"waistCm" | "neckCm" | "hipCm" | "chestCm" | "armCm" | "thighCm" | "calfCm", number | null>>;
+type Defaults = Partial<Record<"waistCm" | "neckCm" | "hipCm" | CircumferenceKey, number | null>>;
 const value = (n?: number | null) => n == null ? "" : String(n).replace(".", ",");
 
 export function CheckinWizard({ sex, defaults, action }: { sex: "male" | "female"; defaults: Defaults; action: (form: FormData) => Promise<void> }) {
@@ -68,7 +68,7 @@ export function CheckinWizard({ sex, defaults, action }: { sex: "male" | "female
         <div className={styles.fields}>
           <label>Cintura <span>cm</span><input name="waistCm" inputMode="decimal" pattern="(?=.*[1-9])[0-9]+([.,][0-9]+)?" defaultValue={value(defaults.waistCm)} required /></label>
           <label>Pescoço <span>cm</span><input name="neckCm" inputMode="decimal" pattern="(?=.*[1-9])[0-9]+([.,][0-9]+)?" defaultValue={value(defaults.neckCm)} required /></label>
-          <label>Quadril {sex === "male" && <small>opcional</small>}<input name="hipCm" inputMode="decimal" pattern="(?=.*[1-9])[0-9]+([.,][0-9]+)?" defaultValue={value(defaults.hipCm)} required={sex === "female"} placeholder="cm" /></label>
+          <label>Quadril {sex === "male" && <small>opcional</small>}<input name="hipCm" inputMode="decimal" pattern="(?=.*[1-9])[0-9]+([.,][0-9]+)?" defaultValue={value(defaults.hipCm)} required={sex === "female"} placeholder="cm" />{sex === "male" && <small>Usado no modelo corporal. Na parte mais larga do quadril.</small>}</label>
         </div>
         <details className={styles.additional}><summary>Medir outras regiões <span>Opcional</span></summary><div className={styles.fields}>{CIRCUMFERENCE_FIELDS.map((field) => <label key={field.key}>{field.label[sex]} <span>cm</span><input name={field.key} inputMode="decimal" pattern="(?=.*[1-9])[0-9]+([.,][0-9]+)?" defaultValue={value(defaults[field.key])} placeholder={field.placeholder} /><small>{field.help}</small></label>)}</div></details>
       </div>

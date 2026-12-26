@@ -109,7 +109,7 @@ export default async function AcompanhamentoPage() {
     <PageHeading title="Progresso" description="Seu corpo, semana após semana." />
     <WorkspaceTabs label="Acompanhamento corporal" items={[
       { id: "evolucao", label: "Evolução", content: overview },
-      { id: "novo-checkin", label: "Novo check-in", content: <CheckinWizard sex={sex} defaults={{ waistCm:currentBody.waistCm, neckCm:currentBody.neckCm, hipCm:currentBody.hipCm, chestCm:currentBody.chestCm, armCm:currentBody.armCm, thighCm:currentBody.thighCm, calfCm:currentBody.calfCm }} action={saveWeeklyCheckinAction} /> },
+      { id: "novo-checkin", label: "Novo check-in", content: <CheckinWizard sex={sex} defaults={{ waistCm:currentBody.waistCm, neckCm:currentBody.neckCm, hipCm:currentBody.hipCm, chestCm:currentBody.chestCm, armCm:currentBody.armCm, forearmCm:currentBody.forearmCm, thighCm:currentBody.thighCm, calfCm:currentBody.calfCm }} action={saveWeeklyCheckinAction} /> },
       { id: "historico", label: "Histórico", content: history },
     ]} />
   </AppShell>;

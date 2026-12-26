@@ -119,6 +119,7 @@ model Profile {
   hipCm               Float?              @map("hip_cm")
   chestCm             Float?              @map("chest_cm")
   armCm               Float?              @map("arm_cm")
+  forearmCm           Float?              @map("forearm_cm")
   thighCm             Float?              @map("thigh_cm")
   calfCm              Float?              @map("calf_cm")
   goal                Goal
@@ -586,6 +587,7 @@ model BodyCompositionSnapshot {
   hipCm      Float?   @map("hip_cm")
   chestCm    Float?   @map("chest_cm")
   armCm      Float?   @map("arm_cm")
+  forearmCm  Float?   @map("forearm_cm")
   thighCm    Float?   @map("thigh_cm")
   calfCm     Float?   @map("calf_cm")
   bodyFatPct Float?   @map("body_fat_pct")

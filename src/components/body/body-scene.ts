@@ -2,13 +2,13 @@
 // Carregado sob demanda pelo componente de Progresso para o three.js não entrar no pacote inicial.
 import * as THREE from "three";
 import { buildPositions, jointAt, measureRing, poseBody, posePoint, type BodyMeasureKey, type BodyModel, type BodyShape } from "./body-engine";
-import { createGarmentFitter } from "./body-garment";
+import { createGarmentFitter, liftOverCloth } from "./body-garment";
 
 export type TapeView = { key: BodyMeasureKey; color: string; zone: boolean };
 
 const TORSO_KEYS: BodyMeasureKey[] = ["chest", "waist", "hip"];
 // parte do corpo que cada fita acompanha na pose: 0 tronco e cabeça, 1 braços, 2 pernas
-const TAPE_PARTS: Record<BodyMeasureKey, number[]> = { neck: [0], chest: [0], waist: [0], hip: [0, 2], arm: [1], thigh: [2], calf: [2] };
+const TAPE_PARTS: Record<BodyMeasureKey, number[]> = { neck: [0], chest: [0], waist: [0], hip: [0, 2], arm: [1], forearm: [1], thigh: [2], calf: [2] };
 
 // Roupa esportiva recortada por pixel, em coordenadas do corpo em repouso divididas pela altura.
 // Shorts de treino até o meio da coxa; top esportivo no modelo feminino.
@@ -203,13 +203,14 @@ export function createBodyScene(canvas: HTMLCanvasElement, M: BodyModel) {
 
   function paint(shape: BodyShape, tapes: TapeView[], zoneAmount: number) {
     const H = shape.height;
-    const knee = jointAt(M, rest, "l-knee")[1] / H, ankle = jointAt(M, rest, "l-ankle")[1] / H, elbow = jointAt(M, rest, "l-elbow")[1] / H;
+    const knee = jointAt(M, rest, "l-knee")[1] / H, ankle = jointAt(M, rest, "l-ankle")[1] / H, elbow = jointAt(M, rest, "l-elbow")[1] / H, wrist = jointAt(M, rest, "l-hand")[1] / H;
     const zones: Record<BodyMeasureKey, { parts: number[]; lo: number; hi: number }> = {
       neck: { parts: [0], lo: 0.82, hi: 0.87 },
       chest: { parts: [0], lo: 0.665, hi: 0.78 },
       waist: { parts: [0], lo: 0.565, hi: 0.65 },
       hip: { parts: [0, 2], lo: 0.455, hi: 0.565 },
       arm: { parts: [1], lo: elbow, hi: 0.86 },
+      forearm: { parts: [1], lo: wrist + 0.02, hi: elbow - 0.01 },
       thigh: { parts: [2], lo: knee + 0.03, hi: 0.455 },
       calf: { parts: [2], lo: ankle + 0.03, hi: knee - 0.03 },
     };
@@ -274,10 +275,12 @@ export function createBodyScene(canvas: HTMLCanvasElement, M: BodyModel) {
         const r = measureRing(M, rest, shape.height, tape.key);
         if (!r || r.ring.length < 3) continue;
         const c = r.ring.reduce<Vec>((a, p) => [a[0] + p[0] / r.ring.length, a[1] + p[1] / r.ring.length, a[2] + p[2] / r.ring.length], [0, 0, 0]);
-        const pts = r.ring.map((p) => {
+        let pts = r.ring.map((p) => {
           const q: Vec = [0, 1, 2].map((i) => c[i] + (p[i] - c[i]) * 1.015) as Vec;
           return posePoint(M, rest, posed, q, TAPE_PARTS[tape.key]);
         });
+        // quadril e coxa ficam sob o short: sem isto a fita some dentro do tecido
+        if (tape.key === "hip" || tape.key === "thigh") pts = liftOverCloth(M, pts, rest, clothPositions, shape.height);
         tapeRings[tape.key] = pts;
         const both = TORSO_KEYS.includes(tape.key) ? [pts] : [pts, pts.map(([x, y, z]) => [-x, y, z] as Vec)];
         const tapeColor = new THREE.Color(tape.color);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { buildPositions, jointAt, loadBodyModel, poseBody, solveBodyShape } from "./body-engine";
-import { createGarmentFitter } from "./body-garment";
+import { buildPositions, jointAt, loadBodyModel, measureRing, poseBody, posePoint, solveBodyShape, type BodyMeasureKey, type BodyModel, type Sex } from "./body-engine";
+import { createGarmentFitter, liftOverCloth } from "./body-garment";
 import { BufferAttribute, BufferGeometry } from "three";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -118,5 +118,75 @@ describe("shorts acompanha as medidas e o peso", () => {
       geometry.dispose();
     }
     expect(widths[3]).toBeGreaterThan(widths[0]*1.15);
+  });
+});
+
+const solved = (model: BodyModel, sex: Sex, measures: Partial<Record<BodyMeasureKey, number>>) => {
+  const shape = solveBodyShape(model, { sex, heightCm: 192, weightKg: 100, leanMassKg: 74, measures });
+  const rest = buildPositions(model, shape, new Float32Array(model.n * 3));
+  return { shape, rest, girth: (key: BodyMeasureKey) => measureRing(model, rest, shape.height, key)!.girth };
+};
+
+describe("antebraço e quadril acompanham a medida informada", () => {
+  it.each(["male", "female"] as const)("antebraço: %s", async (sex) => {
+    stubModelFiles();
+    const model = await loadBodyModel();
+    const plain = solved(model, sex, {});
+    const natural = plain.girth("forearm");
+    expect(natural).toBeGreaterThan(18);
+    expect(natural).toBeLessThan(40);
+    for (const goal of [natural - 3, natural + 3]) {
+      const fit = solved(model, sex, { forearm: goal });
+      expect(Math.abs(fit.girth("forearm") - goal)).toBeLessThan(0.5);
+      // cotovelo, punho, mãos e o resto do corpo ficam como estavam
+      for (const joint of ["l-elbow", "l-hand", "r-elbow", "r-hand"]) {
+        const a = jointAt(model, plain.rest, joint), b = jointAt(model, fit.rest, joint);
+        expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(0.6);
+      }
+      expect(Math.abs(fit.girth("arm") - plain.girth("arm"))).toBeLessThan(0.3);
+      for (let i = 0; i < model.n; i++) {
+        if (model.part[i] !== 1) for (let k = 0; k < 3; k++) expect(fit.rest[i * 3 + k]).toBe(plain.rest[i * 3 + k]);
+      }
+    }
+  });
+
+  it("quadril masculino", async () => {
+    stubModelFiles();
+    const model = await loadBodyModel();
+    const narrow = solved(model, "male", { waist: 107, hip: 108 }), wide = solved(model, "male", { waist: 107, hip: 120 });
+    expect(Math.abs(narrow.girth("hip") - 108)).toBeLessThan(2);
+    expect(Math.abs(wide.girth("hip") - 120)).toBeLessThan(2);
+  });
+});
+
+describe("fitas sobre o short", () => {
+  it.each(["male", "female"] as const)("quadril e coxa ficam por fora do tecido: %s", async (sex) => {
+    stubModelFiles();
+    const model = await loadBodyModel();
+    const { shape, rest } = solved(model, sex, { waist: 107, hip: 108 });
+    const skin = poseBody(model, rest, shape.height, new Float32Array(rest.length));
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(skin, 3));
+    geometry.setIndex(new BufferAttribute(model.tris, 1));
+    geometry.computeVertexNormals();
+    const cloth = createGarmentFitter(model)(rest, skin, geometry.attributes.normal.array, shape.height, new Float32Array(rest.length));
+    for (const [key, parts] of [["hip", [0, 2]], ["thigh", [2]]] as const) {
+      const ring = measureRing(model, rest, shape.height, key)!.ring.map((p) => posePoint(model, rest, skin, p, [...parts]));
+      const lifted = liftOverCloth(model, ring, rest, cloth, shape.height);
+      const center = [0, 2].map((k) => lifted.reduce((sum, p) => sum + p[k], 0) / lifted.length);
+      const reach = (p: number[]) => Math.hypot(p[0] - center[0], p[2] - center[1]);
+      // para cada ponto da fita, nenhum tecido na mesma altura e direção passa na frente dela
+      for (const point of lifted) {
+        for (let i = 0; i < model.n; i++) {
+          const c = [cloth[i * 3], cloth[i * 3 + 1], cloth[i * 3 + 2]];
+          const y = rest[i * 3 + 1] / shape.height;
+          if (model.part[i] === 1 || y < 0.375 || y > 0.566 || Math.abs(c[1] - point[1]) > 1) continue;
+          if (key === "thigh" && c[0] * center[0] <= 0) continue;
+          const dot = (c[0] - center[0]) * (point[0] - center[0]) + (c[2] - center[1]) * (point[2] - center[1]);
+          if (dot / (reach(c) * reach(point)) > 0.998) expect(reach(point)).toBeGreaterThan(reach(c));
+        }
+      }
+    }
+    geometry.dispose();
   });
 });

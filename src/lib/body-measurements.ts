@@ -5,6 +5,7 @@ import type { Sex } from "@/lib/nutrition";
 export const CIRCUMFERENCE_FIELDS = [
   { key: "chestCm", label: { male: "Peito", female: "Busto" }, help: "Na linha dos mamilos, com os braços relaxados.", placeholder: "Ex: 102", min: 50, max: 200 },
   { key: "armCm", label: { male: "Braço", female: "Braço" }, help: "No meio do braço, entre ombro e cotovelo, relaxado.", placeholder: "Ex: 36", min: 15, max: 70 },
+  { key: "forearmCm", label: { male: "Antebraço", female: "Antebraço" }, help: "Na parte mais larga, logo abaixo do cotovelo, relaxado.", placeholder: "Ex: 29", min: 15, max: 60 },
   { key: "thighCm", label: { male: "Coxa", female: "Coxa" }, help: "No meio da coxa, entre a virilha e o joelho.", placeholder: "Ex: 58", min: 30, max: 110 },
   { key: "calfCm", label: { male: "Panturrilha", female: "Panturrilha" }, help: "Na parte mais larga da panturrilha.", placeholder: "Ex: 38", min: 20, max: 70 },
 ] as const;

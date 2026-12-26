@@ -44,7 +44,7 @@ export function SexAwareMeasurements({ className }: { className: string }) {
             required={sex === "female"}
           />
           <p className="mt-2 text-xs leading-5 text-text-muted">
-            {sex === "female" ? "Usado no método da Marinha para mulheres." : "Opcional para homens. Usado no modelo corporal."}
+            {sex === "female" ? "Usado no método da Marinha para mulheres." : "Opcional para homens. Usado no modelo corporal, na parte mais larga do quadril."}
           </p>
         </label>
       ) : null}

@@ -104,7 +104,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           <SectionCard
             icon={<Ruler size={20} />}
             title="Medidas corporais"
-            text="Pescoço, cintura e quadril são usados para estimar a gordura corporal pelo método da Marinha Americana. As demais medidas ajustam o modelo corporal."
+            text="Pescoço e cintura (no feminino, também o quadril) são usados para estimar a gordura corporal pelo método da Marinha Americana. As demais medidas ajustam o modelo corporal."
           >
             <div className="grid gap-4 grid-cols-1">
               <Field label="Peso atual em kg" help="Atualize sempre que houver mudança relevante.">
@@ -121,7 +121,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
                   <input name="hipCm" defaultValue={profile.hipCm ? formatInput(profile.hipCm) : ""} inputMode="decimal" className={inputClass} required />
                 </Field>
               ) : (
-                <Field label="Quadril em cm" help="Opcional para homens. Usado só no modelo corporal.">
+                <Field label="Quadril em cm" help="Opcional para homens. Usado só no modelo corporal. Meça na parte mais larga do quadril.">
                   <input name="hipCm" defaultValue={profile.hipCm ? formatInput(profile.hipCm) : ""} inputMode="decimal" className={inputClass} />
                 </Field>
               )}
