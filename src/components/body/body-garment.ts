@@ -44,6 +44,17 @@ export function createGarmentFitter(model: BodyModel) {
 
 type Point3 = [number, number, number];
 
+// parte do polígono onde `inside` é positivo (Sutherland-Hodgman)
+function clip(polygon: number[][], inside: (v: number[]) => number) {
+  return polygon.flatMap((v, i) => {
+    const w = polygon[(i + 1) % polygon.length];
+    const a = inside(v), b = inside(w);
+    const kept = a >= 0 ? [v] : [];
+    if (a >= 0 !== b >= 0) kept.push(v.map((value, k) => value + (w[k] - value) * (a / (a - b))));
+    return kept;
+  });
+}
+
 // Leva a fita para fora da roupa. A volta é subdividida (um trecho reto cortaria o tecido curvo) e
 // cada ponto vai até o raio do tecido mais saliente na mesma altura e direção, com uma pequena sobra.
 export function liftOverCloth(model: BodyModel, ring: Point3[], rest: Float32Array, cloth: Float32Array, height: number): Point3[] {
@@ -57,28 +68,28 @@ export function liftOverCloth(model: BodyModel, ring: Point3[], rest: Float32Arr
   const cz = points.reduce((sum, p) => sum + p[2], 0) / points.length;
   // volta de uma perna só (coxa): o tecido da outra perna não conta
   const side = points.every((p) => p[0] * cx > 0) ? Math.sign(cx) : 0;
-  // corte dos triângulos do short na altura da fita e um pouco acima e abaixo (o tecido inclina e o tubo tem
-  // espessura); olhar só os vértices deixava buracos onde a malha é aberta
+  // de cada triângulo conta só o pedaço que o short desenha (altura em repouso) e que está na espessura da
+  // fita (altura na pose); o contorno desse pedaço inclui os vértices salientes que houver ali dentro
   const height0 = points.reduce((sum, p) => sum + p[1], 0) / points.length;
-  const covered = (i: number) => {
-    const y = rest[i * 3 + 1] / height;
-    return model.part[i] !== 1 && y >= 0.375 && y <= 0.566 && !(side && Math.sign(cloth[i * 3]) !== side);
-  };
+  const limits: ((v: number[]) => number)[] = [
+    (v) => v[3] - 0.375 * height,
+    (v) => 0.566 * height - v[3],
+    (v) => v[1] - (height0 - unit),
+    (v) => height0 + unit - v[1],
+  ];
+  if (side) limits.push((v) => v[0] * side);
   const cuts: number[][] = []; // trechos [x1, z1, x2, z2] relativos ao centro
   for (let t = 0; t < model.tris.length; t += 3) {
     const tri = [model.tris[t], model.tris[t + 1], model.tris[t + 2]];
-    if (!tri.every(covered)) continue;
-    for (const level of [height0 - unit, height0, height0 + unit]) {
-      const cut: number[] = [];
-      for (let e = 0; e < 3; e++) {
-        const i = tri[e] * 3, j = tri[(e + 1) % 3] * 3;
-        const di = cloth[i + 1] - level, dj = cloth[j + 1] - level;
-        if (di > 0 === dj > 0) continue;
-        const k = di / (di - dj);
-        cut.push(cloth[i] + (cloth[j] - cloth[i]) * k - cx, cloth[i + 2] + (cloth[j + 2] - cloth[i + 2]) * k - cz);
-      }
-      if (cut.length === 4) cuts.push(cut);
-    }
+    if (tri.some((i) => model.part[i] === 1)) continue;
+    // atalho: a maioria dos triângulos está inteira acima ou abaixo da fita
+    if (tri.every((i) => cloth[i * 3 + 1] < height0 - unit) || tri.every((i) => cloth[i * 3 + 1] > height0 + unit)) continue;
+    let piece = tri.map((i) => [cloth[i * 3], cloth[i * 3 + 1], cloth[i * 3 + 2], rest[i * 3 + 1]]);
+    for (const inside of limits) piece = clip(piece, inside);
+    piece.forEach((v, i) => {
+      const w = piece[(i + 1) % piece.length];
+      cuts.push([v[0] - cx, v[2] - cz, w[0] - cx, w[2] - cz]);
+    });
   }
   return points.map(([x, y, z]) => {
     const radius = Math.hypot(x - cx, z - cz) || 1;
