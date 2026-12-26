@@ -181,7 +181,7 @@ export function WaterCard({ consumedMl, targetMl, detail, stats, actions }: { co
       </div>
       <div className="grid gap-4">
         <div className="flex flex-wrap gap-2">{actions}</div>
-        <FigureStrip columns="grid-cols-3" items={stats} />
+        <FigureStrip columns="grid-cols-3 text-center" items={stats} />
       </div>
       </div></div>
     </GlassCard>

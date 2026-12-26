@@ -72,9 +72,9 @@ export default async function DashboardPage() {
                 targetMl={water.targetMl}
                 detail={`Perfil de hidratação: ${waterPreferenceLabel(profile.waterPreference).toLowerCase()}.`}
                 stats={[
-                  { label: "Mês", value: formatLiters(water.month.averageMl), detail: `${water.month.registeredDays} dias` },
-                  { label: "Trimestre", value: formatLiters(water.quarter.averageMl), detail: `${water.quarter.registeredDays} dias` },
-                  { label: "Semestre", value: formatLiters(water.semester.averageMl), detail: `${water.semester.registeredDays} dias` },
+                  { label: "Mês", value: formatLiters(water.month.averageMl), detail: formatDays(water.month.registeredDays) },
+                  { label: "Trimestre", value: formatLiters(water.quarter.averageMl), detail: formatDays(water.quarter.registeredDays) },
+                  { label: "Semestre", value: formatLiters(water.semester.averageMl), detail: formatDays(water.semester.registeredDays) },
                 ]}
                 actions={
                   <>
@@ -137,6 +137,10 @@ const NEXT_STEP_COPY: Record<TodayNextStep["kind"], { href: string; title: strin
 function nextStepCopy(step: TodayNextStep) {
   const copy = NEXT_STEP_COPY[step.kind];
   return step.kind === "coach" ? { ...copy, text: step.message } : copy;
+}
+
+function formatDays(count: number) {
+  return `${count} ${count === 1 ? "dia" : "dias"}`;
 }
 
 function formatLiters(valueMl: number) {
