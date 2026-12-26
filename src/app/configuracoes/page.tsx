@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { bodyStateFromLatestSnapshot, recalculateBodyCompositionSnapshots } from "@/lib/body-composition";
 import { CIRCUMFERENCE_FIELDS } from "@/lib/body-measurements";
 import { buildBodyCompositionProjection } from "@/lib/bodyCompositionEngine";
+import { DEFICIT_ERROR } from "@/lib/deficit-input";
 import { prisma } from "@/lib/prisma";
 import { computeProfileMetrics } from "@/lib/profile";
 import { waterPreferenceLabel, waterTargetMl } from "@/lib/water";
@@ -25,7 +26,8 @@ const goalLabels = {
   muscle_gain: "Ganho de massa",
 } as const;
 
-export default async function ConfiguracoesPage() {
+export default async function ConfiguracoesPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const { erro } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?erro=Sessão não encontrada. Entre novamente.");
 
@@ -58,6 +60,7 @@ export default async function ConfiguracoesPage() {
     <AppShell>
       <PageHeading title="Perfil e metas" description="Ajuste suas medidas, preferências e metas de alimentação."><span>{goalLabels[metrics.goal]}</span></PageHeading>
       <Stack>
+      {erro === "deficit" ? <p role="alert" className="rounded-2xl border bg-warning/10 p-4 text-sm text-warning">Nada foi salvo. {DEFICIT_ERROR}</p> : null}
       <div className={metricStrip.strip}><div><small>Meta diária</small><strong>{metrics.targets.calories} <span>kcal</span></strong></div><div><small>Proteína</small><strong>{metrics.targets.proteinG} <span>g</span></strong></div><div><small>Carboidrato</small><strong>{metrics.targets.carbsG} <span>g</span></strong></div><div><small>Gordura</small><strong>{metrics.targets.fatG} <span>g</span></strong></div></div>
 
       <form action={updateGoalsAction} className={styles.form}>
@@ -78,7 +81,7 @@ export default async function ConfiguracoesPage() {
                 <input name="activityFactor" defaultValue={formatInput(profile.activityFactor)} inputMode="decimal" className={inputClass} />
               </Field>
               <Field label="Déficit calórico" help="O aviso abaixo considera o tamanho do déficit e o risco de fome, queda de treino e perda de massa magra.">
-                <DeficitAdvisor name="calorieDeficitKcal" className={inputClass} defaultValue={calorieDeficit} />
+                <DeficitAdvisor name="calorieDeficitKcal" className={inputClass} defaultValue={profile.calorieDeficitKcal} required={metrics.goal === "fat_loss"} />
               </Field>
             </div>
           </SectionCard>

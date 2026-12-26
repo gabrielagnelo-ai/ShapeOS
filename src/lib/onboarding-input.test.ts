@@ -28,8 +28,19 @@ describe("onboarding input", () => {
   it.each([{ chestCm: "10" }, { armCm: "texto" }, { thighCm: "500" }])("rejects implausible circumferences: %j", (change) => {
     expect(parseOnboardingInput(form(change), "Default").success).toBe(false);
   });
+  it.each(["1", "730", "2000"])("keeps the typed deficit %s", (calorieDeficitKcal) => {
+    const result = parseOnboardingInput(form({ mode: "advanced", calorieDeficitKcal }), "Default");
+    expect(result.success && result.data.deficitKcal).toBe(Number(calorieDeficitKcal));
+  });
+  it.each(["", "0", "2001", "730,5", "abc"])("points at the deficit field for %j in advanced weight loss", (calorieDeficitKcal) => {
+    const result = parseOnboardingInput(form({ mode: "advanced", calorieDeficitKcal }), "Default");
+    expect(result.error?.issues[0]?.path).toEqual(["deficitKcal"]);
+  });
+  it.each(["maintenance", "muscle_gain"])("does not require the deficit for %s", (goal) => {
+    expect(parseOnboardingInput(form({ mode: "advanced", goal, calorieDeficitKcal: "" }), "Default").success).toBe(true);
+  });
   it("checks manual activity factor in advanced mode", () => {
     expect(parseOnboardingInput(form({ mode: "advanced", manualActivityFactor: "9" }), "Default").success).toBe(false);
-    expect(parseOnboardingInput(form({ mode: "advanced", manualActivityFactor: "1,45" }), "Default").success).toBe(true);
+    expect(parseOnboardingInput(form({ mode: "advanced", manualActivityFactor: "1,45", calorieDeficitKcal: "500" }), "Default").success).toBe(true);
   });
 });

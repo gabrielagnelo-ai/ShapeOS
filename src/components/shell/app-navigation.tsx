@@ -53,7 +53,7 @@ export function AppNavigation({ mobile = false }: { mobile?: boolean }) {
   }
   return (
     <>
-      <nav aria-label={mobile ? "Navegação mobile" : "Navegação principal"} className={`glass ${styles.dock} ${mobile ? styles.mobile : styles.desktop}`} data-selected={index >= 0} data-minimized={minimized} onClickCapture={expandOnTap} style={{ "--nav-index": Math.max(0, index) } as CSSProperties}>
+      <nav aria-label={mobile ? "Navegação mobile" : "Navegação principal"} className={`glass ${styles.dock} ${mobile ? styles.mobile : styles.desktop}`} data-selected={index >= 0} data-minimized={minimized} data-overlay={mobile ? "bottom" : "top"} onClickCapture={expandOnTap} style={{ "--nav-index": Math.max(0, index) } as CSSProperties}>
         <span className={styles.lens} aria-hidden="true" />
         {primary.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={styles.item}>

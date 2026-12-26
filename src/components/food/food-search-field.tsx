@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { placeMenu, placeMenuAcross, type MenuBounds } from "@/lib/menu-position";
 
 export type FoodOption = {
   id: string;
@@ -25,6 +26,8 @@ export function FoodSearchField({
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const id = useId();
 
   useEffect(() => {
@@ -44,6 +47,59 @@ export function FoodSearchField({
       .slice(0, 14);
   }, [foods, query]);
 
+  // The cards around the field clip and paint over anything inside them (overflow and
+  // backdrop-filter), so the list goes to the top layer and follows the field from there.
+  // It stays in the DOM here, so focus, blur and the form behave as before. Without the
+  // Popover API it keeps the absolute position from its classes.
+  useLayoutEffect(() => {
+    const list = menu.current;
+    const root = wrapper.current;
+    const field = input.current;
+    if (!open || !list || !root || !field || typeof list.showPopover !== "function") return;
+    if (!list.matches(":popover-open")) list.showPopover();
+
+    const place = () => {
+      const box = root.getBoundingClientRect();
+      const anchor = { top: field.getBoundingClientRect().top, bottom: box.bottom, left: box.left, width: box.width };
+      const bounds = visibleBounds();
+      const across = placeMenuAcross(anchor, bounds);
+      Object.assign(list.style, { position: "fixed", right: "auto", bottom: "auto", left: `${across.left}px`, width: `${across.width}px` });
+      // scrollHeight ignores maxHeight, so measuring does not reset the list's scroll.
+      const spot = placeMenu(anchor, bounds, list.scrollHeight + list.offsetHeight - list.clientHeight);
+      Object.assign(list.style, {
+        top: `${spot.top}px`,
+        maxHeight: `${spot.maxHeight}px`,
+        visibility: anchor.bottom < bounds.top || anchor.top > bounds.bottom ? "hidden" : "",
+      });
+    };
+
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(root);
+    observer.observe(document.body);
+    const viewport = window.visualViewport;
+    window.addEventListener("scroll", place, { capture: true, passive: true });
+    window.addEventListener("resize", place);
+    viewport?.addEventListener("resize", place);
+    viewport?.addEventListener("scroll", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", place, { capture: true });
+      window.removeEventListener("resize", place);
+      viewport?.removeEventListener("resize", place);
+      viewport?.removeEventListener("scroll", place);
+    };
+  }, [open, matches]);
+
+  // Arrow keys keep the highlighted option in view, without scrolling the page.
+  useEffect(() => {
+    const list = menu.current;
+    const option = list?.children[highlighted] as HTMLElement | undefined;
+    if (!list || !option) return;
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+  }, [highlighted]);
+
   function selectFood(food: FoodOption) {
     setQuery(food.name);
     setSelectedId(food.id);
@@ -53,7 +109,7 @@ export function FoodSearchField({
   }
 
   return (
-    <div className="relative min-w-0" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+    <div ref={wrapper} className="relative min-w-0" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       <input type="hidden" name="foodId" value={selectedId} />
       <input
         ref={input}
@@ -92,7 +148,7 @@ export function FoodSearchField({
       />
       <p id={`${id}-hint`} className="mt-1.5 text-xs text-text-muted">{selectedId ? "Alimento selecionado." : "Digite e escolha uma opção da lista."}</p>
       {open ? (
-        <div id={`${id}-results`} role="listbox" aria-label="Alimentos encontrados" className="glass-menu absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-72 overflow-y-auto rounded-[22px] p-1.5">
+        <div ref={menu} popover="manual" id={`${id}-results`} role="listbox" aria-label="Alimentos encontrados" onMouseDown={(event) => event.preventDefault()} className="glass-menu absolute left-0 right-0 top-[calc(100%+8px)] z-50 m-0 max-h-72 overflow-y-auto overscroll-contain rounded-[22px] p-1.5 text-text-primary">
           {matches.length ? (
             matches.map((food, index) => (
               <button
@@ -118,6 +174,22 @@ export function FoodSearchField({
       ) : null}
     </div>
   );
+}
+
+/** The visible viewport (it shrinks with the keyboard), minus the floating navigation. */
+function visibleBounds(): MenuBounds {
+  const viewport = window.visualViewport;
+  const left = viewport?.offsetLeft ?? 0;
+  let top = viewport?.offsetTop ?? 0;
+  let bottom = top + (viewport?.height ?? window.innerHeight);
+  const right = left + (viewport?.width ?? document.documentElement.clientWidth);
+  for (const bar of document.querySelectorAll<HTMLElement>("[data-overlay]")) {
+    const box = bar.getBoundingClientRect();
+    if (!box.height) continue;
+    if (bar.dataset.overlay === "top") top = Math.max(top, box.bottom);
+    else bottom = Math.min(bottom, box.top);
+  }
+  return { top, bottom, left, right: Math.min(right, document.documentElement.clientWidth + left) };
 }
 
 function normalize(value: string) {

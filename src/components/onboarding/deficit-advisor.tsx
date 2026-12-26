@@ -1,46 +1,61 @@
-﻿"use client";
+"use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { deficitError } from "@/lib/deficit-input";
 import { assessDeficitRisk } from "@/lib/nutrition";
 
-export function DeficitAdvisor({ name, className, defaultValue = 400 }: { name: string; className: string; defaultValue?: number }) {
-  const [deficit, setDeficit] = useState(defaultValue);
-  const [weight, setWeight] = useState(0);
+export function DeficitAdvisor({ name, className, defaultValue, required = false }: { name: string; className: string; defaultValue?: number | null; required?: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState(defaultValue == null ? "" : String(defaultValue));
+  const [submitted, setSubmitted] = useState(false);
+  // Weight and goal live in sibling fields of the same form; follow them as they change.
+  const weight = useSyncExternalStore(subscribeToFields, () => readWeight(input.current?.form), () => 0);
+  const goal = useSyncExternalStore(subscribeToFields, () => readGoal(input.current?.form), () => "");
+  const error = deficitError(text, goal ? goal === "fat_loss" : required);
+  const shownError = text.trim() || submitted ? error : null;
 
-  const assessment = useMemo(() => assessDeficitRisk({ weightKg: weight, deficitKcal: deficit }), [deficit, weight]);
+  useEffect(() => { input.current?.setCustomValidity(error ?? ""); }, [error]);
+
+  const assessment = assessDeficitRisk({ weightKg: weight, deficitKcal: error ? 0 : Number(text) });
 
   return (
     <div>
-      <select
+      <input
+        ref={input}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
         name={name}
         className={className}
-        defaultValue={String(defaultValue)}
-        onFocus={() => setWeight(readWeight())}
-        onChange={(event) => {
-          setDeficit(Number(event.target.value));
-          setWeight(readWeight());
-        }}
-      >
-        <option value="100">100 kcal - bem conservador</option>
-        <option value="200">200 kcal - leve</option>
-        <option value="300">300 kcal - moderado baixo</option>
-        <option value="400">400 kcal - padrão guiado</option>
-        <option value="500">500 kcal - moderado</option>
-        <option value="750">750 kcal - redução alta</option>
-        <option value="1000">1000 kcal - redução muito alta</option>
-        <option value="1250">1250 kcal - extremo</option>
-        <option value="1500">1500 kcal - extremo</option>
-        <option value="1750">1750 kcal - extremo</option>
-        <option value="2000">2000 kcal - limite máximo</option>
-      </select>
-      <p className={messageClass(assessment.level)}>{assessment.message}</p>
+        placeholder="kcal por dia"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onInvalid={() => setSubmitted(true)}
+        aria-invalid={shownError ? true : undefined}
+      />
+      {shownError
+        ? <p role="alert" className={messageClass("danger")}>{shownError}</p>
+        : <p className={messageClass(assessment.level)}>{assessment.message}</p>}
     </div>
   );
 }
 
-function readWeight() {
-  const input = document.querySelector<HTMLInputElement>('input[name="weight"], input[name="weightKg"]');
-  return Number(input?.value.replace(",", ".") ?? 0);
+function subscribeToFields(onChange: () => void) {
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+  return () => {
+    document.removeEventListener("input", onChange);
+    document.removeEventListener("change", onChange);
+  };
+}
+
+function readWeight(form: HTMLFormElement | null | undefined) {
+  const input = form?.querySelector<HTMLInputElement>('input[name="weight"], input[name="weightKg"]');
+  return Number(input?.value.replace(",", ".") ?? 0) || 0;
+}
+
+function readGoal(form: HTMLFormElement | null | undefined) {
+  return form?.querySelector<HTMLSelectElement>('select[name="goal"]')?.value ?? "";
 }
 
 function messageClass(level: "info" | "good" | "warning" | "danger") {
