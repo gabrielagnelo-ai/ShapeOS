@@ -137,7 +137,8 @@ const smoothstep = (from: number, to: number, x: number) => {
 };
 
 // O pacote de ajustes não traz um de antebraço: a espessura é escalada em torno do eixo cotovelo-punho.
-// O efeito cresce logo abaixo do cotovelo e some antes do punho, para não deformar as articulações.
+// O efeito é cheio no terço de cima, onde fica o músculo, e diminui aos poucos até o punho: uma janela
+// curta incha um trecho só e deixa degraus perto das articulações.
 function scaleForearms(M: BodyModel, pos: Float32Array, amount: number) {
   if (!amount) return;
   for (const side of ["l", "r"]) {
@@ -148,7 +149,7 @@ function scaleForearms(M: BodyModel, pos: Float32Array, amount: number) {
       if (M.part[i] !== 1 || Math.sign(pos[i * 3]) !== Math.sign(E[0])) continue;
       const d: Vec3 = [pos[i * 3] - E[0], pos[i * 3 + 1] - E[1], pos[i * 3 + 2] - E[2]];
       const along = dot(d, n), t = along / length;
-      const k = amount * smoothstep(-0.05, 0.25, t) * (1 - smoothstep(0.5, 0.95, t));
+      const k = amount * smoothstep(-0.12, 0.15, t) * (1 - smoothstep(0.25, 1.15, t));
       if (!k) continue;
       for (let a = 0; a < 3; a++) pos[i * 3 + a] += (d[a] - n[a] * along) * k;
     }
@@ -246,7 +247,18 @@ export function measureRing(M: BodyModel, pos: Float32Array, H: number, key: Bod
   if (key === "neck") return scan(0.835, 0.865, 4, nearest(0), false);
   if (key === "chest") return scan(0.69, 0.75, 6, nearest(0), true);
   if (key === "waist") return scan(0.575, 0.635, 6, nearest(0), false);
-  if (key === "hip") return scan(0.46, 0.54, 8, (gs) => gs.flat(), true, [0, 2]);
+  if (key === "hip") {
+    // a fita do quadril passa na maior saliência dos glúteos: o ponto mais para trás perto da virilha.
+    // Escolher pelo maior contorno puxava a fita para baixo, porque ele engloba as duas pernas abertas.
+    const joint = jointAt(M, pos, "l-upper-leg")[1];
+    let height = joint, back = Infinity;
+    for (let i = 0; i <= 24; i++) {
+      const y = joint + mix(-0.045, 0.015, i / 24) * H;
+      const z = Math.min(...slicePlane(M, pos, [0, y, 0], UP, EX, EZ, [0, 2]).map((p) => p[1]));
+      if (z < back) { back = z; height = y; }
+    }
+    return level(height, (gs) => gs.flat(), [0, 2]);
+  }
   // corte perpendicular ao osso do braço, na fração t entre as duas articulações
   const across = (from: Vec3, to: Vec3, t: number): Ring | null => {
     const n = unit(sub(to, from));
@@ -264,7 +276,7 @@ export function measureRing(M: BodyModel, pos: Float32Array, H: number, key: Bod
     // a parte mais larga, logo abaixo do cotovelo
     const E = jointAt(M, pos, "l-elbow"), W = jointAt(M, pos, "l-hand");
     let best: Ring | null = null;
-    for (const t of [0.2, 0.25, 0.3, 0.35, 0.4]) {
+    for (const t of [0.25, 0.3, 0.35]) {
       const r = across(E, W, t);
       if (r && (!best || r.girth > best.girth)) best = r;
     }
@@ -315,7 +327,7 @@ export function solveBodyShape(M: BodyModel, input: BodyInput): BodyShape {
     }
     // a escala é radial, então o contorno cresce na mesma proporção; o limite evita um boneco disforme
     const goal = input.measures.forearm, g = girth("forearm");
-    if (goal != null && g != null) P.forearm = clamp((1 + P.forearm) * (goal / g) - 1, -0.25, 0.35);
+    if (goal != null && g != null) P.forearm = clamp((1 + P.forearm) * (goal / g) - 1, -0.25, 0.45);
   }
   return P;
 }
