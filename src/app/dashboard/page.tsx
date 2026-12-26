@@ -65,7 +65,7 @@ export default async function DashboardPage() {
             } />
           </div>
           <div className={styles.food}>
-            <Section title="Alimentação" link={{ href: "/diario", label: "Abrir diário" }} columns={2}>
+            <Section title="Alimentação" columns={2}>
               <TodayMeals meals={todayMeals} />
               <WaterCard
                 consumedMl={water.consumedMl}
