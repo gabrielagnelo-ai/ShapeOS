@@ -46,7 +46,7 @@ const RINGS = [
   { r: 45, w: 12 },
 ];
 
-export function MacroRings({ rings, value, caption, label, className }: { rings: { pct: number; color: string }[]; value: string; caption: string; label: string; className?: string }) {
+export function MacroRings({ rings, value, caption, label, className }: { rings: { pct: number; color: string }[]; value: string; caption?: string; label: string; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
     <div className={`macro-rings relative aspect-square w-44 shrink-0 sm:w-52 ${className ?? ""}`} role="img" aria-label={label}>
@@ -72,7 +72,7 @@ export function MacroRings({ rings, value, caption, label, className }: { rings:
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
           <b className="block text-[26px] font-bold leading-7 tracking-[-0.03em] tabular-nums">{value}</b>
-          <span className="mx-auto block max-w-16 text-[11px] leading-[13px] text-text-muted">{caption}</span>
+          {caption ? <span className="mx-auto block max-w-16 text-[11px] leading-[13px] text-text-muted">{caption}</span> : null}
         </div>
       </div>
     </div>

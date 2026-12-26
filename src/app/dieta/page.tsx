@@ -362,7 +362,6 @@ export default async function DietaPage({ searchParams }: { searchParams: Search
           className={styles.rings}
           rings={plannedMacros.map((macro) => ({ pct: macro.value / Math.max(1, macro.target) * 100, color: macro.color }))}
           value={Math.round(totals.kcal).toLocaleString("pt-BR")}
-          caption="kcal planejadas"
           label={plannedMacros.map((macro) => `${macro.label}: ${Math.round(macro.value)} de ${macro.target} ${macro.unit} planejados`).join("; ")}
         />
       </div>
