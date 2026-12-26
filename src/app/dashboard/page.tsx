@@ -153,7 +153,7 @@ export default async function DashboardPage() {
 
 const NEXT_STEP_COPY: Record<TodayNextStep["kind"], { href: string; title: string; text: string; cta: string }> = {
   "create-plan": { href: "/dieta", title: "Gerar plano alimentar", text: "Monte seu plano inicial ou registre a dieta do nutricionista.", cta: "Abrir dieta" },
-  "log-meal": { href: "/diario", title: "Registrar primeira refeição", text: "Registre o que você comeu hoje para comparar com a meta.", cta: "Registrar alimento" },
+  "log-meal": { href: "/diario", title: "Primeira refeição de hoje", text: "", cta: "Registrar refeição" },
   checkin: { href: "/acompanhamento", title: "Fazer check-in semanal", text: "Peso, cintura, sono e treino melhoram as projeções do Coach.", cta: "Fazer check-in" },
   coach: { href: "/coach", title: "Ver recomendação do Coach", text: "", cta: "Abrir Coach" },
   "keep-going": { href: "/diario", title: "Manter consistência", text: "Continue registrando refeições para manter o acompanhamento confiável.", cta: "Registrar hoje" },
