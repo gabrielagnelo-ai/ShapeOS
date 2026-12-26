@@ -143,7 +143,7 @@ export default async function DietaPage({ searchParams }: { searchParams: Search
                       </div>
                     );
                   })}
-                  <form action={addManualDietItemAction} className="grid gap-2 rounded-[14px] bg-surface-tertiary p-3 md:grid-cols-[minmax(0,1fr)_110px_auto]">
+                  <form action={addManualDietItemAction} className="grid items-start gap-2 rounded-[14px] bg-surface-tertiary p-3 md:grid-cols-[minmax(0,1fr)_110px_auto]">
                     <input type="hidden" name="mealId" value={meal.id} />
                     <SafetyReview required={Boolean(reviewIssue)} />
                     <FoodSearchField
@@ -238,7 +238,7 @@ export default async function DietaPage({ searchParams }: { searchParams: Search
               <p className="mt-4 text-sm text-text-muted">Crie ou gere uma dieta para salvar a primeira opção.</p>
             )}
 
-            <form action={createProteinSwapDietPlanAction} className="mt-4 grid gap-2 pt-1 lg:grid-cols-[1fr_1.2fr_auto]">
+            <form action={createProteinSwapDietPlanAction} className="mt-4 grid items-start gap-2 pt-1 lg:grid-cols-[1fr_1.2fr_auto]">
               <input name="variantName" className="h-11 rounded-[14px] px-4 text-sm outline-none" placeholder="Nome. Ex: Dieta 2 - tilápia" />
               <FoodSearchField
                 foods={foods}

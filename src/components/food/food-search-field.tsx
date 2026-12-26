@@ -146,7 +146,7 @@ export function FoodSearchField({
         placeholder={placeholder}
         required
       />
-      <p id={`${id}-hint`} className="mt-1.5 text-xs text-text-muted">{selectedId ? "Alimento selecionado." : "Digite e escolha uma opção da lista."}</p>
+      <p id={`${id}-hint`} className="sr-only">{selectedId ? "Alimento selecionado." : "Digite e escolha uma opção da lista."}</p>
       {open ? (
         <div ref={menu} popover="manual" id={`${id}-results`} role="listbox" aria-label="Alimentos encontrados" onMouseDown={(event) => event.preventDefault()} className="glass-menu absolute left-0 right-0 top-[calc(100%+8px)] z-50 m-0 max-h-72 overflow-y-auto overscroll-contain rounded-[22px] p-1.5 text-text-primary">
           {matches.length ? (
