@@ -44,3 +44,18 @@ describe("body progress", () => {
     expect(result.statuses.waistCm).toBe("unknown");
   });
 });
+
+describe("quadril e antebraço na linha do tempo", () => {
+  const entry = (date: string, values: Record<string, number>) => ({ measuredAt: new Date(date), weightKg: 80, leanMassKg: 66, ...values });
+
+  it("leva o quadril e o antebraço salvos no check-in até a comparação, e herda o que faltar", () => {
+    const result = compareBody(buildBodyTimeline({ hipCm: 104 }, [
+      entry("2026-10-01", { forearmCm: 29 }),
+      entry("2026-10-20", { hipCm: 101, forearmCm: 30 }),
+    ]), 7)!;
+    expect(result.before).toMatchObject({ hipCm: 104, forearmCm: 29 });
+    expect(result.current).toMatchObject({ hipCm: 101, forearmCm: 30 });
+    expect(result.deltas).toMatchObject({ hipCm: -3, forearmCm: 1 });
+    expect(result.statuses).toMatchObject({ hipCm: "fat", forearmCm: "muscle" });
+  });
+});

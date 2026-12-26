@@ -41,3 +41,10 @@ describe("nutrition calculators", () => {
     expect(estimateBodyFat({ sex: "female", heightCm: 165, waistCm: 76, neckCm: 34 }).percentage).toBeNull();
   });
 });
+
+describe("quadril no cálculo masculino", () => {
+  it("não muda o percentual do homem", () => {
+    const base = { sex: "male" as const, heightCm: 192, waistCm: 107, neckCm: 42 };
+    expect(estimateBodyFat({ ...base, hipCm: 112 }).percentage).toBe(estimateBodyFat(base).percentage);
+  });
+});

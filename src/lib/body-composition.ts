@@ -39,6 +39,7 @@ export async function createBodyCompositionSnapshot(input: SnapshotInput) {
       hipCm: input.hipCm ?? null,
       chestCm: input.chestCm ?? null,
       armCm: input.armCm ?? null,
+      forearmCm: input.forearmCm ?? null,
       thighCm: input.thighCm ?? null,
       calfCm: input.calfCm ?? null,
       bodyFatPct: bodyFat.percentage,

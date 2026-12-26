@@ -5,13 +5,13 @@
 import { clamp } from "@/lib/common";
 
 export type Sex = "male" | "female";
-export type BodyMeasureKey = "neck" | "chest" | "waist" | "hip" | "arm" | "thigh" | "calf";
+export type BodyMeasureKey = "neck" | "chest" | "waist" | "hip" | "arm" | "forearm" | "thigh" | "calf";
 type TargetName = "neck" | "bust" | "waist" | "hips" | "upperarm" | "thigh" | "calf";
 type MacroName = "averagemuscle-minweight" | "averagemuscle-maxweight" | "minmuscle-averageweight" | "maxmuscle-averageweight";
 type Vec3 = [number, number, number];
 
 // ajuste do MakeHuman que corresponde a cada medida do app
-const MEASURE_TARGET: Record<BodyMeasureKey, TargetName> = { neck: "neck", chest: "bust", waist: "waist", hip: "hips", arm: "upperarm", thigh: "thigh", calf: "calf" };
+const MEASURE_TARGET: Record<Exclude<BodyMeasureKey, "forearm">, TargetName> = { neck: "neck", chest: "bust", waist: "waist", hip: "hips", arm: "upperarm", thigh: "thigh", calf: "calf" };
 
 type Target = { ids: Uint16Array; deltas: Int16Array; scale: number };
 // Articulação: centro de um anel de vértices da pele mais um deslocamento em fração da altura.
@@ -80,7 +80,7 @@ export function meshNeighbors(M: BodyModel): number[][] {
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 // s: 0 masculino, 1 feminino. weight e muscle de −1 a 1 (a partir de IMC e FFMI). w: peso de cada ajuste de medida.
-export type BodyShape = { s: number; height: number; weight: number; muscle: number; w: Record<TargetName, number> };
+export type BodyShape = { s: number; height: number; weight: number; muscle: number; w: Record<TargetName, number>; forearm: number };
 
 export function lerpShape(a: BodyShape, b: BodyShape, t: number): BodyShape {
   return {
@@ -88,6 +88,7 @@ export function lerpShape(a: BodyShape, b: BodyShape, t: number): BodyShape {
     height: mix(a.height, b.height, t),
     weight: mix(a.weight, b.weight, t),
     muscle: mix(a.muscle, b.muscle, t),
+    forearm: mix(a.forearm, b.forearm, t),
     w: Object.fromEntries(Object.keys(a.w).map((k) => [k, mix(a.w[k as TargetName], b.w[k as TargetName], t)])) as BodyShape["w"],
   };
 }
@@ -112,6 +113,7 @@ export function buildPositions(M: BodyModel, P: BodyShape, out: Float32Array) {
     add(P.muscle > 0 ? mc["maxmuscle-averageweight"] : mc["minmuscle-averageweight"], Math.abs(P.muscle) * sw);
   }
   for (const m of Object.keys(P.w) as TargetName[]) add(P.w[m] > 0 ? M.measures[m].incr : M.measures[m].decr, Math.abs(P.w[m]));
+  scaleForearms(M, out, P.forearm);
   const k = P.height / mix(M.sexes.male.height, M.sexes.female.height, P.s);
   for (let i = 0; i < out.length; i++) out[i] *= k;
   return out;
@@ -126,6 +128,31 @@ export function jointAt(M: BodyModel, pos: Float32Array, name: string): Vec3 {
     c[2] += pos[i * 3 + 2] / ids.length;
   }
   return c;
+}
+
+// 0 antes de `from`, 1 depois de `to`, com transição sem quina
+const smoothstep = (from: number, to: number, x: number) => {
+  const t = clamp((x - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+// O pacote de ajustes não traz um de antebraço: a espessura é escalada em torno do eixo cotovelo-punho.
+// O efeito cresce logo abaixo do cotovelo e some antes do punho, para não deformar as articulações.
+function scaleForearms(M: BodyModel, pos: Float32Array, amount: number) {
+  if (!amount) return;
+  for (const side of ["l", "r"]) {
+    const E = jointAt(M, pos, `${side}-elbow`), W = jointAt(M, pos, `${side}-hand`);
+    const axis = sub(W, E), length = Math.hypot(...axis);
+    const n = unit(axis);
+    for (let i = 0; i < M.n; i++) {
+      if (M.part[i] !== 1 || Math.sign(pos[i * 3]) !== Math.sign(E[0])) continue;
+      const d: Vec3 = [pos[i * 3] - E[0], pos[i * 3 + 1] - E[1], pos[i * 3 + 2] - E[2]];
+      const along = dot(d, n), t = along / length;
+      const k = amount * smoothstep(-0.05, 0.25, t) * (1 - smoothstep(0.5, 0.95, t));
+      if (!k) continue;
+      for (let a = 0; a < 3; a++) pos[i * 3 + a] += (d[a] - n[a] * along) * k;
+    }
+  }
 }
 
 // ---------- medição ----------
@@ -220,18 +247,28 @@ export function measureRing(M: BodyModel, pos: Float32Array, H: number, key: Bod
   if (key === "chest") return scan(0.69, 0.75, 6, nearest(0), true);
   if (key === "waist") return scan(0.575, 0.635, 6, nearest(0), false);
   if (key === "hip") return scan(0.46, 0.54, 8, (gs) => gs.flat(), true, [0, 2]);
-  if (key === "arm") {
-    const S = jointAt(M, pos, "l-shoulder"), E = jointAt(M, pos, "l-elbow");
-    const len = Math.hypot(E[0] - S[0], E[1] - S[1], E[2] - S[2]);
-    const n: Vec3 = [(E[0] - S[0]) / len, (E[1] - S[1]) / len, (E[2] - S[2]) / len];
+  // corte perpendicular ao osso do braço, na fração t entre as duas articulações
+  const across = (from: Vec3, to: Vec3, t: number): Ring | null => {
+    const n = unit(sub(to, from));
     const h = Math.hypot(n[0], n[1]);
     const u: Vec3 = [n[1] / h, -n[0] / h, 0];
-    const v: Vec3 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
-    const P0: Vec3 = [mix(S[0], E[0], 0.5), mix(S[1], E[1], 0.5), mix(S[2], E[2], 0.5)];
+    const v = cross(n, u);
+    const P0: Vec3 = [mix(from[0], to[0], t), mix(from[1], to[1], t), mix(from[2], to[2], t)];
     const pts = slicePlane(M, pos, P0, n, u, v, [1]).filter(([a, b]) => a * a + b * b < (0.07 * H) ** 2);
     if (pts.length < 3) return null;
     const ring = hull(pts);
     return { girth: perimeter(ring), ring: ring.map(([a, b]) => [0, 1, 2].map((i) => P0[i] + a * u[i] + b * v[i]) as Vec3) };
+  };
+  if (key === "arm") return across(jointAt(M, pos, "l-shoulder"), jointAt(M, pos, "l-elbow"), 0.5);
+  if (key === "forearm") {
+    // a parte mais larga, logo abaixo do cotovelo
+    const E = jointAt(M, pos, "l-elbow"), W = jointAt(M, pos, "l-hand");
+    let best: Ring | null = null;
+    for (const t of [0.2, 0.25, 0.3, 0.35, 0.4]) {
+      const r = across(E, W, t);
+      if (r && (!best || r.girth > best.girth)) best = r;
+    }
+    return best;
   }
   const hipJ = jointAt(M, pos, "l-upper-leg"), knee = jointAt(M, pos, "l-knee"), ankle = jointAt(M, pos, "l-ankle");
   if (key === "thigh") return level(mix(hipJ[1], knee[1], 0.42), nearest(mix(hipJ[0], knee[0], 0.42), true), [2]);
@@ -260,11 +297,12 @@ export function solveBodyShape(M: BodyModel, input: BodyInput): BodyShape {
     weight: clamp((bmi - 22) / (bmi > 22 ? 10 : 4), -1, 1),
     muscle: clamp((lean / (h * h) - (s ? 15.5 : 19)) / 4, -1, 1),
     w: { neck: 0, bust: 0, waist: 0, hips: 0, upperarm: 0, thigh: 0, calf: 0 },
+    forearm: 0,
   };
   const pos = new Float32Array(M.n * 3);
   const girth = (key: BodyMeasureKey) => measureRing(M, buildPositions(M, P, pos), input.heightCm, key)?.girth;
   for (let pass = 0; pass < 2; pass++) {
-    for (const key of Object.keys(MEASURE_TARGET) as BodyMeasureKey[]) {
+    for (const key of Object.keys(MEASURE_TARGET) as (keyof typeof MEASURE_TARGET)[]) {
       const goal = input.measures[key];
       const g0 = girth(key);
       if (goal == null || g0 == null || Math.abs(goal - g0) < 0.15) continue;
@@ -275,6 +313,9 @@ export function solveBodyShape(M: BodyModel, input: BodyInput): BodyShape {
       const slope = g1 == null ? 0 : (g1 - g0) / (P.w[t] - prev);
       P.w[t] = Math.abs(slope) > 1e-3 ? clamp(prev + (goal - g0) / slope, -1, 1) : prev;
     }
+    // a escala é radial, então o contorno cresce na mesma proporção; o limite evita um boneco disforme
+    const goal = input.measures.forearm, g = girth("forearm");
+    if (goal != null && g != null) P.forearm = clamp((1 + P.forearm) * (goal / g) - 1, -0.25, 0.35);
   }
   return P;
 }

@@ -20,6 +20,7 @@ const fieldNames: Record<string, string> = {
   quadril: "hipCm",
   "peito ou busto": "chestCm",
   braço: "armCm",
+  antebraço: "forearmCm",
   coxa: "thighCm",
   panturrilha: "calfCm",
   objetivo: "goal",

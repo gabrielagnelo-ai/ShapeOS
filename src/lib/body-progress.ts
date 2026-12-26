@@ -1,10 +1,10 @@
 // Linha do tempo das medidas corporais e comparação entre períodos (usada pelo modelo 3D em Progresso).
 
-export const BODY_FIELDS = ["neckCm", "chestCm", "waistCm", "hipCm", "armCm", "thighCm", "calfCm"] as const;
+export const BODY_FIELDS = ["neckCm", "chestCm", "waistCm", "hipCm", "armCm", "forearmCm", "thighCm", "calfCm"] as const;
 export type BodyField = (typeof BODY_FIELDS)[number];
 
 // Fitas exibidas no corpo: tronco à esquerda da figura, membros à direita
-export const TAPE_FIELDS = ["chestCm", "waistCm", "hipCm", "armCm", "thighCm", "calfCm"] as const;
+export const TAPE_FIELDS = ["chestCm", "waistCm", "hipCm", "armCm", "forearmCm", "thighCm", "calfCm"] as const;
 export type TapeField = (typeof TAPE_FIELDS)[number];
 
 export type BodyEntry = Record<BodyField, number | null> & {
@@ -43,9 +43,9 @@ export function buildBodyTimeline(
 }
 
 export type ChangeStatus = "muscle" | "fat" | "warn" | "stable" | "unknown";
-const LIMBS: TapeField[] = ["chestCm", "armCm", "thighCm", "calfCm"];
+const LIMBS: TapeField[] = ["chestCm", "armCm", "forearmCm", "thighCm", "calfCm"];
 
-// Aumento em peito/braço/coxa/panturrilha = massa magra; redução = gordura,
+// Aumento em peito/braço/antebraço/coxa/panturrilha = massa magra; redução = gordura,
 // a menos que a massa magra total tenha caído (aí redução nos membros vira alerta).
 // Aumento de cintura ou quadril é sempre alerta.
 export function classifyChange(field: TapeField, delta: number | null, leanDelta: number | null): ChangeStatus {

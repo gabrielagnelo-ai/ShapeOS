@@ -10,7 +10,7 @@ import { lerpShape, loadBodyModel, solveBodyShape, type BodyMeasureKey, type Bod
 import type { BodyScene, TapeView } from "./body-scene";
 
 const PERIODS = [7, 30, 90] as const;
-const KEY_OF: Record<TapeField, BodyMeasureKey> = { chestCm: "chest", waistCm: "waist", hipCm: "hip", armCm: "arm", thighCm: "thigh", calfCm: "calf" };
+const KEY_OF: Record<TapeField, BodyMeasureKey> = { chestCm: "chest", waistCm: "waist", hipCm: "hip", armCm: "arm", forearmCm: "forearm", thighCm: "thigh", calfCm: "calf" };
 const STATUS: Record<ChangeStatus, { color: string; text: string }> = {
   muscle: { color: "#b8ff00", text: "massa magra" },
   fat: { color: "#fbbf24", text: "redução de gordura" },
@@ -25,7 +25,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs
 const ease = (k: number) => 1 - Math.pow(1 - k, 3);
 
 function label(field: TapeField, sex: Sex) {
-  return { chestCm: sex === "female" ? "Busto" : "Peito", waistCm: "Cintura", hipCm: "Quadril", armCm: "Braço", thighCm: "Coxa", calfCm: "Panturrilha" }[field];
+  return { chestCm: sex === "female" ? "Busto" : "Peito", waistCm: "Cintura", hipCm: "Quadril", armCm: "Braço", forearmCm: "Antebraço", thighCm: "Coxa", calfCm: "Panturrilha" }[field];
 }
 
 type Engine = {
@@ -157,7 +157,7 @@ export function BodyProgress({ sex, heightCm, timeline, goal, className = "mt-8"
           heightCm,
           weightKg: entry.weightKg,
           leanMassKg: entry.leanMassKg,
-          measures: { neck: entry.neckCm, chest: entry.chestCm, waist: entry.waistCm, hip: entry.hipCm, arm: entry.armCm, thigh: entry.thighCm, calf: entry.calfCm },
+          measures: { neck: entry.neckCm, chest: entry.chestCm, waist: entry.waistCm, hip: entry.hipCm, arm: entry.armCm, forearm: entry.forearmCm, thigh: entry.thighCm, calf: entry.calfCm },
         }));
       }
       return e.shapes.get(entry.date)!;
@@ -328,7 +328,7 @@ export function BodyProgress({ sex, heightCm, timeline, goal, className = "mt-8"
           const s = comparison.statuses[field];
           const delta = comparison.deltas[field];
           return (
-            <li key={field} className="px-3 py-2.5 text-caption text-text-muted shadow-[-1px_0_0_var(--hairline),0_-1px_0_var(--hairline)]">
+            <li key={field} className="last:odd:col-span-2 px-3 py-2.5 text-caption text-text-muted shadow-[-1px_0_0_var(--hairline),0_-1px_0_var(--hairline)]">
               {label(field, sex)}
               <b className="mt-0.5 block text-body-sm font-semibold text-text-primary">
                 {current[field] == null ? "—" : `${fmt(current[field]!)} cm`}{" "}

@@ -41,3 +41,40 @@ export function createGarmentFitter(model: BodyModel) {
     return out;
   };
 }
+
+type Point3 = [number, number, number];
+
+// Leva a fita para fora da roupa. A volta é subdividida (um trecho reto cortaria o tecido curvo) e
+// cada ponto vai até o raio do tecido mais saliente na mesma altura e direção, com uma pequena sobra.
+export function liftOverCloth(model: BodyModel, ring: Point3[], rest: Float32Array, cloth: Float32Array, height: number): Point3[] {
+  const unit = height / 175;
+  const points = ring.flatMap((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (1.5 * unit)));
+    return Array.from({ length: steps }, (_, s) => a.map((v, k) => v + (b[k] - v) * (s / steps)) as Point3);
+  });
+  const cx = points.reduce((sum, p) => sum + p[0], 0) / points.length;
+  const cz = points.reduce((sum, p) => sum + p[2], 0) / points.length;
+  const reach = Math.max(...points.map((p) => Math.hypot(p[0] - cx, p[2] - cz))) * 1.4;
+  // volta de uma perna só (coxa): o tecido da outra perna não conta
+  const side = points.every((p) => p[0] * cx > 0) ? Math.sign(cx) : 0;
+  const near: number[] = [];
+  for (let i = 0; i < model.n; i++) {
+    const y = rest[i * 3 + 1] / height;
+    if (model.part[i] === 1 || y < 0.375 || y > 0.566 || (side && Math.sign(cloth[i * 3]) !== side)) continue;
+    if (Math.hypot(cloth[i * 3] - cx, cloth[i * 3 + 2] - cz) <= reach) near.push(i);
+  }
+  return points.map(([x, y, z]) => {
+    const radius = Math.hypot(x - cx, z - cz) || 1;
+    const dx = (x - cx) / radius, dz = (z - cz) / radius;
+    let outer = 0;
+    for (const i of near) {
+      if (Math.abs(cloth[i * 3 + 1] - y) > 2 * unit) continue;
+      const px = cloth[i * 3] - cx, pz = cloth[i * 3 + 2] - cz;
+      const along = px * dx + pz * dz;
+      if (along > outer && Math.abs(px * dz - pz * dx) < 2 * unit) outer = along;
+    }
+    const lifted = Math.max(radius, outer + 0.45 * unit);
+    return [cx + dx * lifted, y, cz + dz * lifted];
+  });
+}
