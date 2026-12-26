@@ -60,7 +60,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           </div>
         </GlassCard>
       </div>
-      {onboardingError ? <p role="alert" className="mt-6 rounded-2xl border bg-warning/10 p-4 text-sm text-warning">{onboardingError === "invalid-target" ? "As metas calculadas precisam de revisão. Confira peso, altura e ajustes avançados." : `Confira os dados informados${errorField ? ` no campo ${Object.entries(fieldNames).find(([, value]) => value === errorField)?.[0] ?? "indicado"}` : ""} e tente novamente.`}</p> : null}
+      {onboardingError ? <p role="alert" className="mt-6 rounded-2xl border bg-warning/10 p-4 text-sm text-warning">{onboardingError === "invalid-target" ? "As metas calculadas precisam de revisão. Confira peso, altura e ajustes avançados." : `Confira os dados informados${errorField ? ` no campo ${Object.entries(fieldNames).find(([, value]) => value === (errorField === "deficitKcal" ? "calorieDeficitKcal" : errorField))?.[0] ?? "indicado"}` : ""} e tente novamente.`}</p> : null}
       <GlassCard className="mt-8">
         <form action={saveOnboardingAction}>
           <OnboardingMode advanced={<FieldSection icon={<Settings2 size={18} />} title="Ajustes avançados" text="Ajuste estas opções se você já acompanha suas metas ou recebeu orientação profissional.">

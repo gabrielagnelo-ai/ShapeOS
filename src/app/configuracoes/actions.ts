@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { parseCircumferences } from "@/lib/body-measurements";
 import { parseAppDate } from "@/lib/date-time";
+import { deficitError, parseDeficitKcal } from "@/lib/deficit-input";
 import { prisma } from "@/lib/prisma";
-import { MAX_CALORIE_DEFICIT_KCAL, type Goal, type Sex } from "@/lib/nutrition";
+import { type Goal, type Sex } from "@/lib/nutrition";
 import { dailyTargets } from "@/lib/profile-metrics";
 
 const goalMap = {
@@ -34,7 +35,10 @@ export async function updateGoalsAction(formData: FormData) {
   const goal = goalMap[profile.goal] as Goal;
   const sex = sexMap[profile.sex] as Sex;
   const activityFactor = clampNumber(parseDecimal(String(formData.get("activityFactor") ?? profile.activityFactor)), 1.1, 2.2);
-  const calorieDeficitKcal = clampNumber(Number(formData.get("calorieDeficitKcal") ?? profile.calorieDeficitKcal ?? 400), 100, MAX_CALORIE_DEFICIT_KCAL);
+  const deficitText = String(formData.get("calorieDeficitKcal") ?? profile.calorieDeficitKcal ?? 400);
+  // An invalid value stops the save with a message; it is never swapped for another one.
+  if (deficitError(deficitText, goal === "fat_loss")) redirect("/configuracoes?erro=deficit");
+  const calorieDeficitKcal = parseDeficitKcal(deficitText) ?? 400;
   const proteinPerKg = clampNumber(parseDecimal(String(formData.get("proteinPerKg") ?? profile.proteinPerKg ?? 1.8)), 1.2, 3);
   const fatPerKg = clampNumber(parseDecimal(String(formData.get("fatPerKg") ?? profile.fatPerKg ?? 0.8)), 0.4, 1.5);
   const initialWeightKg = clampNumber(parseDecimal(String(formData.get("weightKg") ?? profile.weightKg)), 30, 350);

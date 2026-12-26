@@ -45,7 +45,7 @@ export function assessDeficitRisk(input: { weightKg: number; deficitKcal: number
   if (!input.weightKg || !input.deficitKcal) {
     return {
       level: "info" as const,
-      message: "Escolha um déficit para ver o impacto esperado.",
+      message: "Informe um déficit para ver o impacto esperado.",
     };
   }
 
