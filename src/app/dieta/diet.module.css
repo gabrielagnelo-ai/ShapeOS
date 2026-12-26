@@ -4,6 +4,7 @@
 .overview > header { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .calories { display: grid; place-items: center; }
 .rings { width: 220px; }
+.rings b { font-size: 21px; line-height: 24px; }
 .macros { display: grid; gap: 16px; }
 .macros > div > div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
 .macros strong { font-weight: 600; color: var(--text-primary); }
