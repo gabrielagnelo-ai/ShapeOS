@@ -1,5 +1,5 @@
 import { BodyGoal } from "@/components/body/body-goal";
-import { ArrowRight, BarChart3, Sparkles } from "lucide-react";
+import { ArrowRight, BarChart3 } from "lucide-react";
 import { BodyProgress } from "@/components/body/body-progress";
 import { AppShell } from "@/components/shell/app-shell";
 import { EnergyCard, NutritionHero, SleepCard, TodayMeals, TrainingCard, WaterCard } from "@/components/today/today-cards";
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
   const { user, profile } = await requireUserProfile();
   const {
     sex, currentBody, bodyTimeline, targets, consumed, hasLoggedToday, remainingCalories, remainingProtein,
-    water, insights, bodyComposition, nextStep, greeting, dateLabel, todayMeals, nextTraining, week,
+    water, bodyComposition, nextStep, greeting, dateLabel, todayMeals, nextTraining, week,
     trainingPerformance, sleep, energy, weeklyCheckins, lastCheckin,
   } = await loadToday(user, profile);
   const nextAction = nextStepCopy(nextStep);
@@ -79,9 +79,9 @@ export default async function DashboardPage() {
                 actions={
                   <>
                     {[500, 1000].map((amount) => (
-                      <form key={amount} action={addWaterLogAction}>
+                      <form key={amount} action={addWaterLogAction} className="grow">
                         <input type="hidden" name="amountMl" value={amount} />
-                        <SubmitButton pendingLabel="Registrando…" className="min-h-10 rounded-full bg-fill px-4 py-2 text-body-sm font-semibold text-text-primary hover:bg-fill-strong">
+                        <SubmitButton pendingLabel="Registrando…" className="min-h-10 w-full whitespace-nowrap rounded-full bg-fill px-4 py-2 text-body-sm font-semibold text-text-primary hover:bg-fill-strong">
                           {amount === 1000 ? "+1 L" : "+500 ml"}
                         </SubmitButton>
                       </form>
@@ -94,7 +94,7 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        <Section title="Evolução" link={{ href: "/acompanhamento", label: "Ver progresso" }} columns={2}>
+        <Section title="Evolução" link={{ href: "/acompanhamento", label: "Ver progresso" }}>
           <GlassCard>
             <div className="mb-5 flex items-center gap-3">
               <IconTile icon={BarChart3} colour="blue" />
@@ -109,31 +109,6 @@ export default async function DashboardPage() {
                 value: checkin.averageWeightKg,
               }))}
             />
-          </GlassCard>
-
-          <GlassCard>
-            <div className="flex items-center gap-3">
-              <IconTile icon={Sparkles} colour="brand" />
-              <div>
-                <h3 className="text-h4">Coach</h3>
-                <p className="text-body-sm text-text-muted">{insights.length ? `${insights.length} ${insights.length === 1 ? "sinal ativo" : "sinais ativos"}` : "Sem alertas"}</p>
-              </div>
-            </div>
-            {insights.length ? (
-              <ul className="-mx-5 mt-3 md:-mx-6">
-                {insights.slice(0, 3).map((insight) => (
-                  <li key={insight.trigger} className="border-b border-hairline last:border-b-0">
-                    <a href="/coach" className="flex items-start gap-3 px-5 py-3 hover:bg-surface-hover md:px-6">
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-body-sm font-semibold text-text-secondary">{coachCategoryLabel(insight.category)}</span>
-                        <span className="mt-0.5 block text-body text-text-primary">{insight.message}</span>
-                      </span>
-                      <ArrowRight size={16} aria-hidden="true" className="mt-1 shrink-0 text-text-muted" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-4 text-body-sm text-text-muted">O Coach aplica regras fixas aos seus registros de alimentação, sono, treino e medidas. Continue registrando para receber as primeiras sugestões.</p>}
           </GlassCard>
         </Section>
 
@@ -166,18 +141,6 @@ function nextStepCopy(step: TodayNextStep) {
 
 function formatLiters(valueMl: number) {
   return `${(valueMl / 1000).toFixed(1).replace(".", ",")} L`;
-}
-
-function coachCategoryLabel(category: string) {
-  const labels: Record<string, string> = {
-    nutrition: "Nutrição",
-    weight: "Peso",
-    sleep: "Sono",
-    adherence: "Aderência",
-    training: "Treino",
-  };
-
-  return labels[category] ?? category;
 }
 
 function trainingDashboardDetail(performance: TodayView["trainingPerformance"]) {

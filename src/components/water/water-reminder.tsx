@@ -83,7 +83,7 @@ export function WaterReminder() {
   }
   return (
     <>
-      <button type="button" aria-pressed={state.enabled} onClick={() => save(state.enabled ? EMPTY_REMINDER : scheduleWaterReminder(Date.now()))} className={`inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-body-sm font-semibold ${state.enabled ? "bg-primary/15 text-primary hover:bg-primary/20" : "bg-fill text-text-primary hover:bg-fill-strong"}`}>
+      <button type="button" aria-pressed={state.enabled} onClick={() => save(state.enabled ? EMPTY_REMINDER : scheduleWaterReminder(Date.now()))} className={`inline-flex min-h-10 grow items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-body-sm font-semibold ${state.enabled ? "bg-primary/15 text-primary hover:bg-primary/20" : "bg-fill text-text-primary hover:bg-fill-strong"}`}>
         <Bell size={15} aria-hidden="true" />{state.enabled ? "Desativar lembrete" : "Lembrar em 1h"}
       </button>
       {state.enabled ? <div className="basis-full space-y-1 text-xs leading-5 text-text-muted" role="status">

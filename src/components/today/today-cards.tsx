@@ -170,17 +170,20 @@ export function WaterCard({ consumedMl, targetMl, detail, stats, actions }: { co
   return (
     <GlassCard>
       <CardTitle icon={Droplets} tile="cyan" title="Água" aside={<span className="rounded-full bg-fill px-2.5 py-1 text-caption tabular-nums text-text-secondary">{pct}%</span>} />
-      <div className="mt-4 flex items-center gap-4">
+      {/* The content fills the card: stacked when narrow, beside the vessel when wide. */}
+      <div className="@container mt-4"><div className="grid gap-4 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center @xl:gap-x-8">
+      <div className="flex items-center gap-4">
         <WaterVessel percent={pct} label={`${fmt(consumedMl / 1000, 1)} de ${fmt(targetMl / 1000, 1)} litros`} />
         <div className="min-w-0">
           <p className="whitespace-nowrap text-[30px] font-bold leading-9 tracking-[-0.02em] tabular-nums">{fmt(consumedMl / 1000, 1)} L <span className="text-body-sm font-normal tracking-normal text-text-muted">de {fmt(targetMl / 1000, 1)} L</span></p>
           <p className="mt-1 text-body-sm text-text-muted">{detail}</p>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">{actions}</div>
-      <div className="mt-4">
+      <div className="grid gap-4">
+        <div className="flex flex-wrap gap-2">{actions}</div>
         <FigureStrip columns="grid-cols-3" items={stats} />
       </div>
+      </div></div>
     </GlassCard>
   );
 }
