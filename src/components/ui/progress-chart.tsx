@@ -15,45 +15,44 @@ export function ProgressChart({ points }: { points: Point[] }) {
     );
   }
 
-  const width = 640;
-  const height = 220;
-  const padding = 28;
   const values = points.map((point) => point.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 1;
-  const coords = points.map((point, index) => {
-    const x = padding + (index / (points.length - 1)) * (width - padding * 2);
-    const y = padding + (1 - (point.value - min) / range) * (height - padding * 2);
-    return { ...point, x, y };
-  });
+  // Percentages of the plot, so the line fills the card at any width.
+  const coords = points.map((point, index) => ({
+    ...point,
+    x: (index / (points.length - 1)) * 100,
+    y: (1 - (point.value - min) / range) * 100,
+  }));
   const path = coords.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
-  const area = `${path} L ${coords.at(-1)?.x} ${height - padding} L ${coords[0].x} ${height - padding} Z`;
 
   return (
-    <div className="rounded-3xl bg-black/20 p-4">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-64 w-full overflow-visible">
-        <defs>
-          <linearGradient id="shapeos-chart-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#b8ff00" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#b8ff00" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {[0, 1, 2, 3].map((line) => {
-          const y = padding + (line / 3) * (height - padding * 2);
-          return <line key={line} x1={padding} x2={width - padding} y1={y} y2={y} stroke="rgba(255,255,255,.08)" />;
-        })}
-        <path d={area} fill="url(#shapeos-chart-fill)" />
-        <path d={path} fill="none" stroke="#b8ff00" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
+    <div className="h-72 rounded-3xl bg-black/20 px-8 pb-10 pt-9">
+      <div className="relative h-full text-xs leading-4 text-white/55">
+        {/* The stretched SVG draws only lines; dots and text are HTML, so they keep their shape. */}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="shapeos-chart-fill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="#b8ff00" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#b8ff00" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0, 1, 2, 3].map((line) => (
+            <line key={line} x1="0" x2="100" y1={(line / 3) * 100} y2={(line / 3) * 100} stroke="rgba(255,255,255,.08)" vectorEffect="non-scaling-stroke" />
+          ))}
+          <path d={`${path} L 100 100 L 0 100 Z`} fill="url(#shapeos-chart-fill)" />
+          <path d={path} fill="none" stroke="#b8ff00" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+        </svg>
         {coords.map((point) => (
-          <g key={point.label}>
-            <circle cx={point.x} cy={point.y} r="5" fill="#0a0a0a" stroke="#b8ff00" strokeWidth="3" />
-            <text x={point.x} y={height - 6} textAnchor="middle" fill="rgba(255,255,255,.45)" fontSize="12">{point.label}</text>
-          </g>
+          <span key={point.label}>
+            <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#b8ff00] bg-[#0a0a0a]" style={{ left: `${point.x}%`, top: `${point.y}%` }} />
+            <span className="absolute top-full mt-3 -translate-x-1/2" style={{ left: `${point.x}%` }}>{point.label}</span>
+          </span>
         ))}
-        <text x={padding} y="18" fill="rgba(255,255,255,.55)" fontSize="12">{max.toFixed(1)} kg</text>
-        <text x={padding} y={height - padding - 8} fill="rgba(255,255,255,.55)" fontSize="12">{min.toFixed(1)} kg</text>
-      </svg>
+        <span className="absolute -top-6 left-0">{max.toFixed(1)} kg</span>
+        <span className="absolute bottom-2 left-0">{min.toFixed(1)} kg</span>
+      </div>
     </div>
   );
 }
