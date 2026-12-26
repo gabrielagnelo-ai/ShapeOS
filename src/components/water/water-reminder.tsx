@@ -82,15 +82,15 @@ export function WaterReminder() {
     } catch { setNotificationStatus("Não foi possível ativar notificações. O aviso continua ativo no app."); }
   }
   return (
-    <div className="basis-full pt-1">
-      <button type="button" aria-pressed={state.enabled} onClick={() => save(state.enabled ? EMPTY_REMINDER : scheduleWaterReminder(Date.now()))} className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${state.enabled ? "bg-primary/15 text-primary hover:bg-primary/20" : "bg-fill text-text-primary hover:bg-fill-strong"}`}>
+    <>
+      <button type="button" aria-pressed={state.enabled} onClick={() => save(state.enabled ? EMPTY_REMINDER : scheduleWaterReminder(Date.now()))} className={`inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-body-sm font-semibold ${state.enabled ? "bg-primary/15 text-primary hover:bg-primary/20" : "bg-fill text-text-primary hover:bg-fill-strong"}`}>
         <Bell size={15} aria-hidden="true" />{state.enabled ? "Desativar lembrete" : "Lembrar em 1h"}
       </button>
-      {state.enabled ? <div className="mt-2 space-y-1 text-xs leading-5 text-text-muted" role="status">
+      {state.enabled ? <div className="basis-full space-y-1 text-xs leading-5 text-text-muted" role="status">
         <p>{state.due ? "Hora de beber água." : `Próximo aviso às ${new Date(state.nextAt!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.`} Mantenha o ShapeOS aberto. Se o navegador suspender a aba, o aviso aparece ao voltar.</p>
         <button type="button" onClick={enableNotifications} className="min-h-11 font-semibold text-primary">Permitir notificações</button>
         {notificationStatus ? <p>{notificationStatus}</p> : null}
       </div> : null}
-    </div>
+    </>
   );
 }
