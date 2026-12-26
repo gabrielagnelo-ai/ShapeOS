@@ -28,9 +28,10 @@ const inputSchema = z.object({
 // Guided mode has no deficit field and keeps 400. In advanced mode with weight loss the
 // field is shown and required; for the other goals the value is not used.
 function deficit(form: Pick<FormData, "get">) {
+  if (form.get("mode") === "guided") return 400;
   const text = String(form.get("calorieDeficitKcal") ?? "").trim();
   if (text) return parseDeficitKcal(text) ?? Number.NaN;
-  return form.get("mode") === "advanced" && form.get("goal") === "fat_loss" ? undefined : 400;
+  return form.get("goal") === "fat_loss" ? undefined : 400;
 }
 
 export function parseOnboardingInput(form: Pick<FormData, "get">, defaultName: string) {

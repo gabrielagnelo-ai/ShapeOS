@@ -69,7 +69,7 @@ export function FoodSearchField({
       Object.assign(list.style, {
         top: `${spot.top}px`,
         maxHeight: `${spot.maxHeight}px`,
-        visibility: anchor.bottom < bounds.top || anchor.top > bounds.bottom ? "hidden" : "",
+        visibility: spot.hidden ? "hidden" : "",
       });
     };
 

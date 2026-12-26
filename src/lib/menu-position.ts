@@ -6,10 +6,13 @@ export type MenuBounds = Box & { right: number };
 const GAP = 8;
 const EDGE = 8;
 export const MENU_MAX_HEIGHT = 288;
+/** One option with the list's padding; with less than this the list is not usable. */
+const MIN_HEIGHT = 72;
 
 /**
  * Where a floating list goes, in viewport coordinates: under the anchor, or above it when
  * the list does not fit below and there is more room above; never outside the bounds.
+ * Hidden when the anchor is out of them or neither side has room for one option.
  */
 export function placeMenu(anchor: MenuAnchor, bounds: MenuBounds, contentHeight: number) {
   const below = bounds.bottom - EDGE - (anchor.bottom + GAP);
@@ -18,7 +21,16 @@ export function placeMenu(anchor: MenuAnchor, bounds: MenuBounds, contentHeight:
   const up = below < wanted && above > below;
   const maxHeight = Math.max(0, Math.min(MENU_MAX_HEIGHT, up ? above : below));
   const { left, width } = placeMenuAcross(anchor, bounds);
-  return { up, left, width, maxHeight, top: up ? anchor.top - GAP - Math.min(wanted, maxHeight) : anchor.bottom + GAP };
+  const height = Math.min(wanted, maxHeight);
+  const top = up ? anchor.top - GAP - height : anchor.bottom + GAP;
+  return {
+    up,
+    left,
+    width,
+    maxHeight,
+    top: Math.max(bounds.top, Math.min(top, bounds.bottom - height)),
+    hidden: anchor.bottom < bounds.top || anchor.top > bounds.bottom || maxHeight < Math.min(wanted, MIN_HEIGHT),
+  };
 }
 
 /** The horizontal half, needed first: the list's height depends on its width. */
